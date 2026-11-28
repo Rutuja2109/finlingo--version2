@@ -30,6 +30,7 @@ Never set in production: `SEED_DEMO`, `DEV_RESET_LINKS`, `DISABLE_RATE_LIMIT` (t
 
 Check: `https://<your-url>/api/health` returns OK, `/api/health/deep` returns OK (database reachable), and `/privacy`, `/terms` and `/delete-account` open in a browser.
 Note: uploaded PDFs are stored on the container disk and are lost on redeploy.
+Note: a free Render service sleeps after 15 minutes without traffic and takes about a minute to wake. Keep it awake with the free ping in `docs/KEEP_AWAKE.md`.
 
 ## 3. Point the app at the backend
 In `frontend/.env`: `REACT_APP_BACKEND_URL=https://<your-url>`

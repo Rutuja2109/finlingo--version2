@@ -6,9 +6,30 @@ import { identifyUser, trackLogin, trackSignUp } from "@/lib/firebase";
 
 const AuthContext = createContext(null);
 
+// The last known session, kept on the device so the app can open straight into the dashboard
+// while the server is still waking up. Only a real 401 clears it (see loadMe).
+const readCache = (key) => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
+const hasAuthToken = () => { try { return !!localStorage.getItem("fl_token"); } catch { return false; } };
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null); // null = loading, false = logged out
-  const [stats, setStats] = useState(null);
+  // null = still deciding, false = logged out. A cached session lets us decide at once, so a
+  // sleeping server no longer holds the learner on a "Loading..." screen for up to a minute.
+  const [user, setUser] = useState(() => {
+    if (!hasAuthToken()) return false;   // nobody signed in: straight to the login screen
+    return readCache("fl_user") || null; // signed in before: straight to their dashboard
+  });
+  const [stats, setStatsValue] = useState(() => readCache("fl_stats"));
+  // Every write to stats is cached, wherever it comes from (lessons award XP through this too).
+  const setStats = useCallback((next) => {
+    setStatsValue((prev) => {
+      const value = typeof next === "function" ? next(prev) : next;
+      try {
+        if (value) localStorage.setItem("fl_stats", JSON.stringify(value));
+        else localStorage.removeItem("fl_stats");
+      } catch { /* ignore */ }
+      return value;
+    });
+  }, []);
   // Pro status from the server. The last known value is kept so tabs open instantly; it is refreshed in the background.
   const [sub, setSub] = useState(() => { try { return JSON.parse(localStorage.getItem("fl_sub") || "null"); } catch { return null; } });
   const saveSub = (d) => { try { localStorage.setItem("fl_sub", JSON.stringify(d)); } catch { /* ignore */ } };
@@ -83,10 +104,13 @@ export function AuthProvider({ children }) {
     }
   }, [syncReminders]);
 
-  const loadMe = useCallback(async () => {
+  const loadMe = useCallback(async (silent = false) => {
+    // silent: a cached session is already on screen, so this refresh must not raise the
+    // "waking up" banner over a dashboard the learner can already use.
+    const opts = silent ? { skipSlow: true } : undefined;
     try {
       // Three requests at once instead of one after another (each round trip to the server costs about half a second).
-      const [me, s, plan] = await Promise.all([api.get("/auth/me"), api.get("/stats/me"), api.get("/subscription/status").catch(() => null)]);
+      const [me, s, plan] = await Promise.all([api.get("/auth/me", opts), api.get("/stats/me", opts), api.get("/subscription/status", opts).catch(() => null)]);
       const data = me.data;
       setUser(data);
       try { localStorage.setItem("fl_user", JSON.stringify(data)); } catch { /* ignore */ }
@@ -109,7 +133,7 @@ export function AuthProvider({ children }) {
       if (status !== 401 && hasToken && cached) {
         setUser(cached);
         try { const sub = JSON.parse(localStorage.getItem("fl_sub") || "null"); if (sub) setSub(sub); } catch { /* ignore */ }
-        setTimeout(() => loadMe(), 20000); // try again in a moment
+        setTimeout(() => loadMe(true), 20000); // try again in a moment, quietly
         return;
       }
       setUser(false);
@@ -119,8 +143,11 @@ export function AuthProvider({ children }) {
     }
   }, [reminderPermission, refreshSub, syncTrialReminders]);
 
+  // Nothing on screen is waiting on this first refresh: either a cached session is already
+  // showing, or the login screen is. So it happens quietly, with no "waking up" banner.
+  const quietLaunch = useRef(user !== null);
   useEffect(() => {
-    loadMe();
+    loadMe(quietLaunch.current);
   }, [loadMe]);
 
   const login = async (email, password) => {

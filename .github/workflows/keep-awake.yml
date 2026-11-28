@@ -1,0 +1,42 @@
+name: Keep the API awake
+
+# The free Render service sleeps after 15 minutes without traffic and then takes about a minute
+# to answer the next request, which a learner sees as "Waking things up...". A ping every
+# 10 minutes keeps it up.
+#
+# The time window is deliberate. Render grants one workspace 750 free instance hours a month,
+# and a service held awake around the clock burns about 744 of them in a 31-day month; go over
+# and Render suspends the service until the next month. Pinging only 00:00-19:00 UTC
+# (05:30-00:30 India time) uses about 590 hours and leaves real headroom. The hours it skips
+# are the middle of the night in India.
+#
+# Scheduled workflows only run from the repository's default branch, so this file has to be on
+# `main` to fire. See docs/KEEP_AWAKE.md.
+
+on:
+  schedule:
+    - cron: "*/10 0-18 * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the health endpoint
+        env:
+          # health/deep also checks that the database answers, so a failure here is worth knowing about.
+          URL: https://finlingo-api.onrender.com/api/health/deep
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 "$URL" || echo "000")
+            if [ "$code" = "200" ]; then
+              echo "awake (HTTP 200) on attempt $attempt"
+              exit 0
+            fi
+            echo "attempt $attempt: HTTP $code"
+            sleep 20
+          done
+          echo "The API did not answer. Check the Render dashboard and MongoDB Atlas."
+          exit 1

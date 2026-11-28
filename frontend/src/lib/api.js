@@ -15,12 +15,14 @@ export const api = axios.create({
 });
 
 // Tell the UI when a request has been pending a while, so it can show a "waking up" message.
+// A request sent with `skipSlow: true` never raises the banner: it is a background refresh behind
+// a screen the learner can already use.
 let pending = 0;
 let slowTimer = null;
 const emitSlow = (slow) => window.dispatchEvent(new CustomEvent("fl:slow", { detail: slow }));
-const requestStarted = () => {
+const requestStarted = (silent) => {
   pending += 1;
-  if (!slowTimer) slowTimer = setTimeout(() => emitSlow(true), 4000);
+  if (!silent && !slowTimer) slowTimer = setTimeout(() => emitSlow(true), 4000);
 };
 const requestEnded = () => {
   pending = Math.max(0, pending - 1);
@@ -33,7 +35,7 @@ const requestEnded = () => {
 
 // Attach bearer token if available (fallback to cookies if blocked)
 api.interceptors.request.use((config) => {
-  requestStarted();
+  requestStarted(config.skipSlow);
   const token = localStorage.getItem("fl_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   // Lets the server count days (streak, daily goal) on the learner's own clock.
@@ -53,6 +55,21 @@ api.interceptors.response.use(
   },
   (error) => { requestEnded(); return Promise.reject(error); },
 );
+
+// The free server sleeps after 15 minutes without traffic and takes about a minute to wake.
+// Poke it the moment the app opens, so the waking happens while the learner is still looking at
+// the first screen rather than after they tap something. Fire and forget: no interceptors, no
+// banner, and a failure here changes nothing (the next real request wakes the server instead).
+let warmed = false;
+export function warmUp() {
+  if (warmed) return;
+  warmed = true;
+  try {
+    fetch(`${API}/health`, { method: "GET", cache: "no-store" }).catch(() => {});
+  } catch {
+    // no fetch or no network yet: nothing to do
+  }
+}
 
 export function formatApiError(err) {
   const d = err?.response?.data?.detail;
