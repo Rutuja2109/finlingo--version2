@@ -19,10 +19,12 @@ QUESTS = {
     "trade": {"title": "Make a practice trade", "goal": 1, "metric": "trades"},
     "log": {"title": "Log a spend or income in My money", "goal": 1, "metric": "entries"},
 }
-SLOTS = [["xp", "lesson"], ["perfect", "revise", "explainer"], ["trade", "log"]]
+# "xp" stays defined so days that already picked it still work, but it is no longer handed out:
+# the daily XP goal sits right above the quests and a second XP target confused learners.
+SLOTS = [["lesson"], ["perfect", "revise", "explainer"], ["trade", "log"]]
 
 
-FREE_SLOT3 = ["explainer", "perfect", "revise", "xp"]  # free accounts cannot trade or log money, so ask something they can do
+FREE_SLOT3 = ["explainer", "perfect", "revise"]  # free accounts cannot trade or log money, so ask something they can do
 
 
 def pick_quests(user_id: str, day: str, can_revise: bool, pro: bool = True) -> list:

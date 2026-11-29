@@ -587,6 +587,7 @@ async def seed_finance_courses(db):
     from seed_cfa import build_cfa_course  # imported here to avoid a circular import
     from seed_life import build_life_courses
     from seed_hindi import build_hindi_course
+    from seed_bank import build_bank_course
 
     # Beginner tracks use negative orders so they always list first; LOMA and other courses keep their own order.
 
@@ -594,6 +595,10 @@ async def seed_finance_courses(db):
     # so learners see a single course; the flag is reversible and no progress data is touched.
     if await db.courses.find_one({"slug": "institutional-investing-101"}):
         await db.courses.update_many({"slug": "loma-357"}, {"$set": {"hidden": True}})
+
+    # The app is English-only for now and the Hindi course repeats Money Basics, so keep it out of the course list.
+    # Hidden, never deleted: learner progress stays, and setting hidden back to False brings it back.
+    await db.courses.update_many({"slug": "paison-ki-baat-hindi"}, {"$set": {"hidden": True}})
 
     to_build = []
     # Remove an earlier working title of the quant course (it never shipped, so no learner data is affected).
@@ -603,7 +608,7 @@ async def seed_finance_courses(db):
             await _delete_course_tree(db, old["id"])
 
     # Each course carries its own seed_version, so updating one course never re-seeds (and re-ids) the others.
-    for course in build_finance_courses() + [build_cfa_course()] + build_life_courses() + [build_hindi_course()]:
+    for course in build_finance_courses() + [build_cfa_course()] + build_life_courses() + [build_hindi_course(), build_bank_course()]:
         existing = await db.courses.find_one({"slug": course["slug"]})
         if existing and existing.get("seed_version") == course["seed_version"]:
             continue
@@ -626,6 +631,7 @@ async def seed_finance_courses(db):
         print(f"[seed] Finance tracks seeded: {len(cs)} courses, {len(cps)} concepts, {len(ls)} lessons")
 
     await _add_extra_chapters(db)
+    await db.courses.update_many({"slug": "paison-ki-baat-hindi"}, {"$set": {"hidden": True}})
 
 
 async def _add_extra_chapters(db):

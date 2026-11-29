@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Plus, Trash2, Target, PiggyBank, Calculator } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, Trash2, PiggyBank, Calculator } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
-import Lumi from "@/components/Lumi";
 import { useTranslation } from "react-i18next";
 
 const inr = (n, d = 0) => "₹" + Math.abs(Number(n)).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -44,6 +43,7 @@ export default function Money() {
   const [goals, setGoals] = useState([]);
   const [err, setErr] = useState("");
   const [sheet, setSheet] = useState(null); // "entry" | "goal" | {addTo: goal}
+  const [showWhy, setShowWhy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -68,15 +68,13 @@ export default function Money() {
 
   return (
     <div className="max-w-md mx-auto pb-24" data-testid="money-page">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center gap-2 mb-3">
         <button onClick={() => setMonth(shiftMonth(month, -1))} aria-label={tx("money.previous_month")} className="w-10 h-10 grid place-items-center rounded-full bg-zinc-100"><ChevronLeft className="w-5 h-5" /></button>
-        <h1 className="font-[Outfit] font-black text-xl" data-testid="money-month">{monthLabel(month)}</h1>
+        <h1 className="flex-1 text-center font-[Outfit] font-black text-xl" data-testid="money-month">{monthLabel(month)}</h1>
         <button onClick={() => setMonth(shiftMonth(month, 1))} aria-label={tx("money.next_month")} className="w-10 h-10 grid place-items-center rounded-full bg-zinc-100"><ChevronRight className="w-5 h-5" /></button>
+        <Link to="/calculators" data-testid="money-calculators" aria-label="Calculators" className="w-10 h-10 grid place-items-center rounded-full bg-zinc-100 text-[#FF6B35]"><Calculator className="w-5 h-5" /></Link>
       </div>
 
-      <Link to="/calculators" data-testid="money-calculators" className="flex items-center justify-between bg-white border border-zinc-200 rounded-2xl px-3.5 py-2.5 mb-3 text-[13px] font-bold">
-        <span className="flex items-center gap-2"><Calculator className="w-4 h-4 text-[#FF6B35]" />{tx("money.sip_loan_emi_and_emergency_fund")}</span><ChevronRight className="w-4 h-4 text-zinc-400" />
-      </Link>
       {err && <div className="mb-2 text-[12.5px] text-red-700 bg-red-50 rounded-xl px-3 py-2">{err}</div>}
       {!data && !err && <div className="py-16 text-center text-zinc-500">{tx("money.loading_your_money")}</div>}
 
@@ -88,7 +86,6 @@ export default function Money() {
               <div><div className="text-[11px] font-semibold opacity-90">{tx("money.spent")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-spent">{inr(s.spent)}</div></div>
               <div><div className="text-[11px] font-semibold opacity-90">{tx("money.left")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-left">{s.left < 0 ? "−" : ""}{inr(s.left)}</div></div>
             </div>
-            <p className="text-center text-[11.5px] opacity-90 mt-2">{tx("money.savings_you_set_aside_are_not")}</p>
           </div>
 
           <div className="mt-3 bg-white border border-zinc-200 rounded-[20px] p-3.5" data-testid="money-split">
@@ -105,21 +102,18 @@ export default function Money() {
                 </div>
               );
             })}
-            {!s.has_income && <p className="text-[12px] text-zinc-500 mt-1">{tx("money.percentages_use_your_total_logged_money")}</p>}
           </div>
 
-          <div className={`flex gap-3 items-start border rounded-2xl px-3 py-2.5 mt-3 text-[13px] leading-relaxed ${toneCls[data.coach.tone]}`} data-testid="money-coach">
-            <Lumi size={44} mood={data.coach.mood} className="shrink-0" />
-            <div><b className="font-[Outfit]">{data.coach.title}</b><br />{data.coach.text}</div>
-          </div>
-
-          <button onClick={() => setSheet("entry")} data-testid="money-add"
-            className="w-full mt-3 rounded-2xl py-3.5 bg-[#FF6B35] text-white font-[Outfit] font-black text-base flex items-center justify-center gap-2 active:scale-[.98]"><Plus className="w-5 h-5" />{tx("money.add_money_in_or_out")}</button>
+          <button onClick={() => setShowWhy((o) => !o)} aria-expanded={showWhy} data-testid="money-coach"
+            className={`w-full text-left border rounded-2xl px-3 py-2.5 mt-3 ${toneCls[data.coach.tone]}`}>
+            <span className="flex items-center gap-2 text-[13px]"><b className="font-[Outfit] flex-1">{data.coach.title}</b><ChevronDown className={`w-4 h-4 text-zinc-400 transition ${showWhy ? "rotate-180" : ""}`} /></span>
+            {showWhy && <span className="block mt-1 text-[12.5px] leading-relaxed text-zinc-600">{data.coach.text}</span>}
+          </button>
 
           {/* Entries */}
           <div className="mt-4">
             <p className="text-[11px] font-bold tracking-[.2em] uppercase text-zinc-500 mb-1.5 px-1">{tx("money.this_month")}</p>
-            {data.entries.length === 0 && <p className="text-[13px] text-zinc-500 px-1">{tx("money.nothing_logged_yet_add_what_you")}</p>}
+            {data.entries.length === 0 && <p className="text-[13px] text-zinc-400 px-1">No entries yet</p>}
             {Object.keys(byDay).map((d) => (
               <div key={d} className="mb-2">
                 <div className="text-[12px] font-bold text-zinc-400 px-1 mb-1">{dayLabel(d)}</div>
@@ -145,9 +139,7 @@ export default function Money() {
           <p className="text-[11px] font-bold tracking-[.2em] uppercase text-zinc-500">{tx("money.savings_goals")}</p>
           <button onClick={() => setSheet("goal")} data-testid="goal-new" className="text-[13px] font-extrabold text-[#FF6B35] flex items-center gap-1"><Plus className="w-4 h-4" />{tx("money.new_goal")}</button>
         </div>
-        {goals.length === 0 && (
-          <div className="bg-white border border-zinc-200 rounded-2xl p-3.5 text-[13px] text-zinc-600 flex gap-3"><Target className="w-5 h-5 text-[#FF6B35] shrink-0 mt-0.5" />{tx("money.want_a_50_000_phone_in")}</div>
-        )}
+        {goals.length === 0 && <p className="text-[13px] text-zinc-400 px-1">No goals yet</p>}
         {goals.map((g) => (
           <div key={g.id} className="bg-white border border-zinc-200 rounded-2xl p-3.5 mb-2.5" data-testid="goal-card">
             <div className="flex items-start justify-between gap-2">
@@ -166,6 +158,9 @@ export default function Money() {
           </div>
         ))}
       </div>
+
+      <button onClick={() => setSheet("entry")} data-testid="money-add" aria-label="Add entry"
+        className="fixed right-4 bottom-[76px] lg:bottom-6 z-30 h-14 pl-4 pr-5 rounded-full bg-[#FF6B35] text-white font-[Outfit] font-black shadow-lg flex items-center gap-1.5 active:scale-95"><Plus className="w-5 h-5" />Add</button>
 
       {sheet === "entry" && <EntrySheet onClose={() => setSheet(null)} onSaved={(d) => { setSheet(null); if (d && d.slice(0, 7) !== month) setMonth(d.slice(0, 7)); else load(); }} />}
       {sheet === "goal" && <GoalSheet onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />}
@@ -193,7 +188,7 @@ function EntrySheet({ onClose, onSaved }) {
     } catch (e) { setErr(formatApiError(e)); setBusy(false); }
   };
   return (
-    <Sheet title={tx("money.add_to_your_money")} onClose={onClose} testid="entry-sheet">
+    <Sheet title="Add entry" onClose={onClose} testid="entry-sheet">
       <div className="grid grid-cols-2 gap-1 bg-zinc-100 rounded-2xl p-1 mb-3">
         {[["expense", "Money out"], ["income", "Money in"]].map(([k, l]) => (
           <button key={k} onClick={() => setKind(k)} data-testid={`kind-${k}`} className={`py-2 rounded-xl text-[13px] font-bold ${kind === k ? "bg-white shadow text-[#FF6B35]" : "text-zinc-500"}`}>{l}</button>
@@ -204,15 +199,18 @@ function EntrySheet({ onClose, onSaved }) {
         className="w-full border-2 border-zinc-200 rounded-2xl px-3 py-2.5 font-[Outfit] font-black text-2xl mb-3 focus:border-[#FF6B35] outline-none" />
       {kind === "expense" && (
         <>
-          <label className="text-[12px] font-bold text-zinc-500">{tx("money.what_was_it_for")}</label>
-          <div className="flex flex-wrap gap-2 my-2 mb-3">
-            {CATS.map(([id, label, b]) => (
-              <button key={id} onClick={() => setCat(id)} data-testid={`cat-${id}`}
-                className={`rounded-full border-2 px-3 py-1.5 text-[13px] font-bold ${cat === id ? "text-white" : "bg-white text-zinc-700 border-zinc-200"}`}
-                style={cat === id ? { background: BUCKET[b].color, borderColor: BUCKET[b].color } : {}}>{label}</button>
-            ))}
-          </div>
-          <p className="text-[12px] text-zinc-500 -mt-1 mb-3">{tx("money.colors")} <b style={{ color: BUCKET.needs.color }}>needs</b>, <b style={{ color: BUCKET.wants.color }}>wants</b>, <b style={{ color: BUCKET.savings.color }}>savings</b>.</p>
+          {Object.keys(BUCKET).map((bk) => (
+            <div key={bk} className="mb-2.5">
+              <div className="flex items-center gap-1.5 text-[12px] font-bold text-zinc-500 mb-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: BUCKET[bk].color }} />{BUCKET[bk].label}</div>
+              <div className="flex flex-wrap gap-2">
+                {CATS.filter((c) => c[2] === bk).map(([id, label]) => (
+                  <button key={id} onClick={() => setCat(id)} data-testid={`cat-${id}`}
+                    className={`rounded-full border-2 px-3 py-1.5 text-[13px] font-bold ${cat === id ? "text-white" : "bg-white text-zinc-700 border-zinc-200"}`}
+                    style={cat === id ? { background: BUCKET[bk].color, borderColor: BUCKET[bk].color } : {}}>{label}</button>
+                ))}
+              </div>
+            </div>
+          ))}
         </>
       )}
       <label className="text-[12px] font-bold text-zinc-500">{tx("money.note_optional")}</label>
@@ -263,9 +261,11 @@ function GoalSheet({ onClose, onSaved }) {
       <label className="text-[12px] font-bold text-zinc-500">{tx("money.already_saved_optional")}</label>
       <input value={saved} onChange={(e) => setSaved(cleanNum(e.target.value))} inputMode="decimal" placeholder="0"
         className="w-full border-2 border-zinc-200 rounded-2xl px-3 py-2.5 mb-3 text-sm outline-none focus:border-[#FF6B35]" />
-      <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 mb-3 text-[13.5px]" data-testid="goal-preview">
-        {monthly > 0 ? <>Save <b className="font-[Outfit] text-lg">{inr(monthly)}</b> a month for {m} months.</> : tx("money.fill_in_the_cost_and_months")}
-      </div>
+      {monthly > 0 && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 mb-3 text-[13.5px]" data-testid="goal-preview">
+          <b className="font-[Outfit] text-lg">{inr(monthly)}</b> a month for {m} months
+        </div>
+      )}
       {err && <p className="text-red-700 text-[13px] mb-2">{err}</p>}
       <button onClick={save} disabled={!valid || busy} data-testid="goal-save" className="w-full rounded-2xl py-3.5 font-[Outfit] font-black text-base text-white bg-[#FF6B35] disabled:opacity-50">{tx("money.create_goal")}</button>
       <button onClick={onClose} className="w-full rounded-2xl py-3 mt-2 bg-zinc-100 font-[Outfit] font-extrabold">{tx("money.cancel")}</button>
@@ -286,7 +286,7 @@ function AddSavedSheet({ goal, onClose, onSaved }) {
   };
   return (
     <Sheet title={`Add to ${goal.name}`} onClose={onClose} testid="addsaved-sheet">
-      <p className="text-[13px] text-zinc-500 mb-2">{tx("money.you_have_v1_of_v3_put", { v1: inr(goal.saved), v3: inr(goal.target) })}</p>
+      <p className="text-[13px] text-zinc-500 mb-2">{inr(goal.saved)} of {inr(goal.target)} saved</p>
       <input value={amount} onChange={(e) => setAmount(cleanNum(e.target.value))} inputMode="decimal" autoFocus data-testid="addsaved-amount"
         className="w-full border-2 border-zinc-200 rounded-2xl px-3 py-2.5 mb-3 font-[Outfit] font-black text-2xl outline-none focus:border-[#FF6B35]" />
       {err && <p className="text-red-700 text-[13px] mb-2">{err}</p>}

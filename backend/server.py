@@ -906,7 +906,7 @@ async def enroll(payload: EnrollIn, user: dict = Depends(get_current_user)):
 async def my_enrollments(user: dict = Depends(get_current_user)):
     rows = await db.user_enrollments.find({"user_id": user["id"]}, {"_id": 0}).to_list(100)
     course_ids = [r["course_id"] for r in rows]
-    courses = await db.courses.find({"id": {"$in": course_ids}}, {"_id": 0}).to_list(100)
+    courses = await db.courses.find({"id": {"$in": course_ids}, "hidden": {"$ne": True}}, {"_id": 0}).to_list(100)
     return courses
 
 

@@ -44,7 +44,7 @@ export default function TodayStrip() {
         <Tile to="/explainer" testid="tile-explainer" grad="from-[#F59E0B] to-[#F97316]" Icon={Lightbulb}
           title={t("todayStrip.idea_of_the_day")} sub={d.ex?.done ? "Done today" : "60 seconds · +XP"} badge={d.ex && !d.ex.done ? "NEW" : null} />
         <Tile to="/dashboard" onClick={goQuests} testid="tile-quests" grad="from-[#6366F1] to-[#8B5CF6]" Icon={Target}
-          title={t("todayStrip.daily_quests")} sub={d.q ? `${d.q.claimed_count} of 3 done` : "3 small goals"} badge={claimable > 0 ? "CLAIM!" : null} />
+          title={t("todayStrip.daily_quests")} sub={d.q ? t("todayStrip.quests_done", { n: d.q.done_count, total: d.q.quests.length }) : t("todayStrip.small_goals")} badge={claimable > 0 ? t("todayStrip.collect_badge") : null} />
         <Tile to="/revise" testid="tile-revision" grad="from-[#2563EB] to-[#06B6D4]" Icon={Repeat}
           title={t("todayStrip.revision")} sub={d.due > 0 ? `${d.due} due now` : "All caught up"} badge={d.due > 0 ? `${d.due}` : null} />
       </div>

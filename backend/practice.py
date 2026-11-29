@@ -165,7 +165,13 @@ def build_state(acct: dict, now: float, asset_id: str, tf: str) -> dict:
             series.append({"t": t, "p": normal_price(a, t) * offset_at(acct, a["id"], t)})
     assets = []
     for x in ASSETS:
-        assets.append({k: x[k] for k in ("id", "name", "short", "color", "icon", "why")} | {"price": price_of(acct, x, now)})
+        price = price_of(acct, x, now)
+        # Watchlist extras: a 24-hour sparkline and the change over that day, like a real trading app's watchlist.
+        spark = [normal_price(x, now - 86400 + k * 2400) * offset_at(acct, x["id"], now - 86400 + k * 2400) for k in range(36)] + [price]
+        assets.append({k: x[k] for k in ("id", "name", "short", "color", "icon", "why")} | {
+            "price": price, "prev": spark[0], "change": price - spark[0],
+            "change_pct": (price / spark[0] - 1) * 100 if spark[0] else 0.0, "spark": [round(v, 4) for v in spark],
+        })
     positions = []
     for aid, p in acct["positions"].items():
         price = price_of(acct, BY_ID[aid], now)

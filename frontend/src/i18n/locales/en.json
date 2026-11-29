@@ -28,7 +28,24 @@
     "open": "Open",
     "locked": "Locked",
     "resets_in_v1": "Resets in {{v1}}",
-    "claim_reward": "Claim +{{reward}}"
+    "claim_reward": "Claim +{{reward}}",
+    "todays_goals": "Today's goals",
+    "new_goals_in": "New goals in {{time}}",
+    "goal_reached": "Daily goal reached!",
+    "earn_xp_today": "Earn {{xp}} XP today",
+    "xp_comes_from_lessons": "from lessons",
+    "min_a_day_change": "{{minutes}} min a day · Change",
+    "quests_label": "Quests",
+    "coins_each": "+{{coins}} coins each",
+    "done_collect": "Done! Collect your coins",
+    "collect_coins": "Collect +{{coins}}",
+    "go": "Go",
+    "toast_coins": "+{{coins}} coins",
+    "toast_chest": "Chest opened: +{{coins}} coins",
+    "bonus_chest": "Bonus chest: +{{coins}} coins",
+    "chest_opened": "Bonus chest opened: +{{coins}} coins",
+    "chest_ready": "Ready to open!",
+    "chest_progress": "Collect all quests to open ({{n}}/{{total}})"
   },
   "goalPicker": {
     "choose_your_daily_goal": "Choose your daily goal",
@@ -69,14 +86,17 @@
   "todayStrip": {
     "today_for_you": "Today for you",
     "idea_of_the_day": "Idea of the day",
-    "daily_quests": "Daily quests",
+    "daily_quests": "Today's goals",
     "revision": "Revision",
     "real_life_progress": "Real-life progress",
     "pro": "PRO",
     "start_mission": "Start mission",
     "xp_xp_coins_coins": "+{{xp}} XP · +{{coins}} coins",
     "done_of_total_done": "{{done}} of {{total}} done",
-    "mission_of_the_week": "Mission of the week"
+    "mission_of_the_week": "Mission of the week",
+    "quests_done": "{{n}} of {{total}} quests done",
+    "small_goals": "3 small quests",
+    "collect_badge": "COLLECT"
   },
   "account": {
     "account": "Account",
@@ -190,7 +210,8 @@
     "chapter_v1": "Chapter {{v1}}",
     "concept_index": "Concept {{index}}",
     "free_preview_lessons": "Free preview: {{n}} lessons",
-    "plus_xp": "+{{xp}} XP"
+    "plus_xp": "+{{xp}} XP",
+    "start": "Start"
   },
   "courses": {
     "learning_path": "Learning Path",

@@ -14,6 +14,7 @@ const ICONS_SVG = {
   Shield: "M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z",
   TrendingUp: "M3 17l6-6 4 4 8-8M21 7h-5M21 7v5",
   Briefcase: "M3 7h18v13H3zM8 7V5a2 2 0 012-2h4a2 2 0 012 2v2",
+  Landmark: "M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3z",
 };
 
 // Courses announced but not built yet appear here as locked nodes. Empty for now: every announced course is live.

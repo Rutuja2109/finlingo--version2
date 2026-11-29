@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import Lumi from "@/components/Lumi";
-import { ArrowRight, Sparkles, Target, Play, Crown } from "lucide-react";
+import { ArrowRight, Sparkles, Play, Crown } from "lucide-react";
 import { trackCourseEnrolled } from "@/lib/firebase";
 import GoalPicker from "@/components/GoalPicker";
 import DailyQuests from "@/components/DailyQuests";
@@ -23,6 +23,7 @@ const ICONS_SVG = {
   Shield: "M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z",
   TrendingUp: "M3 17l6-6 4 4 8-8M21 7h-5M21 7v5",
   Briefcase: "M3 7h18v13H3zM8 7V5a2 2 0 012-2h4a2 2 0 012 2v2",
+  Landmark: "M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l9 5H3z",
 };
 
 export default function Dashboard() {
@@ -82,7 +83,6 @@ export default function Dashboard() {
   const dailyGoal = stats?.daily_goal_xp || 20;
   const goalMinutes = stats?.daily_goal_minutes || 5;
   const todayXp = stats?.xp_today || 0;
-  const dailyPct = Math.min(100, (todayXp / dailyGoal) * 100);
   const st = streakState(stats, goalMinutes);
   const hasNext = next && !next.all_done;
 
@@ -142,23 +142,8 @@ export default function Dashboard() {
       <ProFeatures />
       <StreakWeek />
 
-      {/* Daily goal */}
-      <section className="bg-white border border-zinc-200 rounded-3xl p-4 mb-6" data-testid="daily-goal">
-        <div className="flex items-center justify-between mb-2.5">
-          <div>
-            <p className="uppercase tracking-[0.18em] text-[10.5px] font-bold text-zinc-600">{t("dashboard.daily_goal")}</p>
-            <h3 className="font-[Outfit] font-black text-xl tracking-tight">{t("dashboard.earn_dailygoal_xp_today", { dailyGoal })}</h3>
-            <button onClick={() => setShowGoal(true)} data-testid="change-goal" className="text-xs font-bold text-[#FF6B35] mt-0.5">{t("dashboard.goalminutes_min_a_day_change", { goalMinutes })}</button>
-          </div>
-          <Target className="w-6 h-6 text-[#FF6B35]"/>
-        </div>
-        <div className="h-3 rounded-full bg-zinc-100 overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-[#FF6B35] to-[#EC4899] transition-all duration-700" style={{ width: `${dailyPct}%` }} data-testid="daily-progress-bar"/>
-        </div>
-        <p className="text-sm text-zinc-600 mt-2">{t("dashboard.v0_dailygoal_xp_today", { v0: Math.min(todayXp, dailyGoal), dailyGoal })}</p>
-      </section>
-
-      <DailyQuests />
+      {/* Today's goals: daily XP goal + quests + bonus chest, in one card */}
+      <DailyQuests todayXp={todayXp} dailyGoal={dailyGoal} goalMinutes={goalMinutes} onChangeGoal={() => setShowGoal(true)} />
 
       {/* Courses */}
       <section>

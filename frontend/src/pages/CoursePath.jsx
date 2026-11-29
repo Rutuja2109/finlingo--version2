@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { courseSubtitle } from "@/lib/course";
 import { useParams, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
-import { Lock, Check, Sparkles, ChevronLeft, Skull, Star, BookOpen, Zap, Crown } from "lucide-react";
+import { Lock, Check, ChevronLeft, Skull, Star, Zap, Crown, Flag, MapPin } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { trackChapterStarted } from "@/lib/firebase";
 import Lumi from "@/components/Lumi";
@@ -38,7 +38,7 @@ export default function CoursePath() {
     // Boss battle node
     const doneCount = allConcepts.filter((c) => ["completed", "mastered"].includes(c.progress?.status)).length;
     const bossReady = doneCount === allConcepts.length && allConcepts.length > 0;
-    allNodes.push({ type: "boss", ch, ci, bossReady, total: allConcepts.length, done: doneCount });
+    allNodes.push({ type: "boss", ch, ci, bossReady, bossDone: bossReady, total: allConcepts.length, done: doneCount });
   });
 
   return (
@@ -70,38 +70,67 @@ export default function CoursePath() {
         </button>
       )}
 
-      {/* Winding path */}
-      <div className="relative px-4">
-        {/* Vertical dashed spine */}
-        <div className="absolute left-1/2 top-0 bottom-0 w-0.5 border-l-2 border-dashed border-zinc-200 -translate-x-1/2 z-0" />
-
-        <div className="flex flex-col gap-0">
-          {allNodes.map((node, ni) => {
-            if (node.type === "chapter_banner") {
-              return <ChapterBanner key={`ch-${node.ci}`} ch={node.ch} ci={node.ci} color={course.color} />;
-            }
-            if (node.type === "boss") {
-              return (
-                <BossNode key={`boss-${node.ci}`} ch={node.ch} bossReady={node.bossReady}
-                  done={node.done} total={node.total} onPress={() => nav(`/boss/${node.ch.id}`)} />
-              );
-            }
-            // concept node — alternate left/right in a zigzag
-            const side = node.idx % 2 === 0 ? "left" : "right";
-            const handleConceptClick = () => {
-              if (node.idx === 0) {
-                trackChapterStarted({ chapterId: node.ch.id, chapterTitle: node.ch.title, chapterOrder: node.ci + 1 });
-              }
-              nav(node.concept.locked ? "/pro" : `/concept/${node.concept.id}`);
-            };
+      {/* Journey road: one road down the middle, lessons are the stops on it.
+          Each row paints its own stretch of road, so the part already travelled shows in the course colour. */}
+      <div className="relative px-2">
+        <div className="relative flex justify-center pb-1">
+          <span className="relative z-10 inline-flex items-center gap-1 rounded-full bg-zinc-900 text-white text-[11px] font-black tracking-[0.18em] uppercase px-3 py-1.5 shadow">
+            <MapPin className="w-3.5 h-3.5" />{t("coursePath.start")}
+          </span>
+        </div>
+        {allNodes.map((node, ni) => {
+          if (node.type === "chapter_banner") {
             return (
-              <ConceptNode key={node.concept.id} concept={node.concept} color={course.color}
+              <RoadRow key={`ch-${node.ci}`} travelled={["completed", "mastered"].includes(allNodes[ni + 1]?.concept?.progress?.status)} color={course.color} className="py-5">
+                <ChapterBanner ch={node.ch} ci={node.ci} color={course.color} />
+              </RoadRow>
+            );
+          }
+          if (node.type === "boss") {
+            return (
+              <RoadRow key={`boss-${node.ci}`} travelled={node.bossReady} color={course.color} className="py-5">
+                <BossNode ch={node.ch} bossReady={node.bossReady}
+                  done={node.done} total={node.total} onPress={() => nav(`/boss/${node.ch.id}`)} />
+              </RoadRow>
+            );
+          }
+          // Labels alternate sides of the road so the journey reads left, right, left...
+          const side = node.idx % 2 === 0 ? "left" : "right";
+          const st = node.concept.progress?.status;
+          const handleConceptClick = () => {
+            if (node.idx === 0) {
+              trackChapterStarted({ chapterId: node.ch.id, chapterTitle: node.ch.title, chapterOrder: node.ci + 1 });
+            }
+            nav(node.concept.locked ? "/pro" : `/concept/${node.concept.id}`);
+          };
+          return (
+            <RoadRow key={node.concept.id} travelled={st === "completed" || st === "mastered"} color={course.color} className="py-4">
+              <ConceptNode concept={node.concept} color={course.color}
                 side={side} index={node.idx + 1}
                 onClick={handleConceptClick} />
-            );
-          })}
+            </RoadRow>
+          );
+        })}
+        <div className="relative flex justify-center pt-1">
+          <span className="relative z-10 w-12 h-12 rounded-full bg-white border-2 border-zinc-200 grid place-items-center shadow">
+            <Flag className="w-5 h-5 text-[#FF6B35]" fill="currentColor" />
+          </span>
         </div>
       </div>
+    </div>
+  );
+}
+
+// One stretch of the road: grey asphalt ahead, course colour where the learner has already been, white dashes down the middle.
+function RoadRow({ travelled, color, className = "", children }) {
+  return (
+    <div className={`relative ${className}`}>
+      <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-12 z-0" aria-hidden="true"
+        style={{ background: travelled ? color : "#E4E4E7" }}>
+        <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[3px]"
+          style={{ backgroundImage: "repeating-linear-gradient(to bottom, rgba(255,255,255,0.95) 0 12px, transparent 12px 24px)" }} />
+      </div>
+      <div className="relative z-10">{children}</div>
     </div>
   );
 }
@@ -109,9 +138,9 @@ export default function CoursePath() {
 function ChapterBanner({ ch, ci, color }) {
   const { t } = useTranslation();
   return (
-    <div className="relative z-10 flex justify-center my-6">
-      <div className="px-5 py-3 rounded-2xl text-center shadow-lg border border-white"
-        style={{ background: `linear-gradient(135deg, ${color}20, ${color}08)`, borderColor: `${color}30` }}>
+    <div className="relative z-10 flex justify-center">
+      <div className="px-5 py-3 rounded-2xl text-center shadow-lg border-2 bg-white"
+        style={{ borderColor: `${color}55` }}>
         <p className="text-[10px] uppercase tracking-[0.3em] font-bold text-zinc-500">{t("coursePath.chapter_v1", { v1: ci + 1 })}</p>
         <p className="font-[Outfit] font-black text-base tracking-tight text-zinc-900">{ch.title}</p>
       </div>
@@ -128,14 +157,26 @@ function ConceptNode({ concept, color, side, index, onClick }) {
   const proLocked = !!concept.locked;
   const isAvailable = !isLocked && !isDone && !proLocked;
 
+  const label = (
+    <div className={side === "left" ? "text-right" : "text-left"}>
+      <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-bold">{t("coursePath.concept_index", { index })}</p>
+      <p className={`font-[Outfit] font-bold text-[15px] tracking-tight leading-tight ${isLocked && !proLocked ? "text-zinc-500" : "text-zinc-900"}`}>{concept.title}</p>
+      {proLocked && <p className="text-xs font-bold text-amber-600 mt-0.5">{t("coursePath.pro_lesson")}</p>}
+      {!isLocked && !proLocked && (
+        <p className="text-xs text-zinc-500 mt-0.5 line-clamp-2">{concept.learning_objective}</p>
+      )}
+    </div>
+  );
+
   return (
-    <div className={`relative z-10 flex items-center my-3 ${side === "right" ? "flex-row-reverse" : "flex-row"}`}>
+    <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      {side === "left" ? label : <span />}
       {/* Node bubble */}
       <button
         data-testid={`concept-node-${concept.id}`}
         disabled={isLocked && !proLocked}
         onClick={onClick}
-        className={`relative w-[72px] h-[72px] rounded-[22px] grid place-items-center shadow-xl transition-all duration-300 shrink-0
+        className={`relative w-[72px] h-[72px] rounded-[22px] grid place-items-center shadow-xl ring-4 ring-white transition-all duration-300 shrink-0
           ${!isLocked || proLocked ? "active:scale-95 hover:scale-105 hover:-translate-y-1" : "cursor-not-allowed"}
         `}
         style={{
@@ -175,19 +216,7 @@ function ConceptNode({ concept, color, side, index, onClick }) {
         )}
       </button>
 
-      {/* Connector line to spine */}
-      <div className={`h-0.5 flex-1 max-w-[56px] ${isLocked ? "bg-zinc-200" : isDone ? "bg-[#10B981]" : `bg-[${color}]`}`}
-        style={{ background: isLocked ? "#E4E4E7" : isDone ? "#10B981" : color }} />
-
-      {/* Label card */}
-      <div className={`flex-1 ${side === "right" ? "text-right pr-2" : "pl-2"}`}>
-        <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500 font-bold">{t("coursePath.concept_index", { index })}</p>
-        <p className="font-[Outfit] font-bold text-[15px] tracking-tight text-zinc-900 leading-tight">{concept.title}</p>
-        {proLocked && <p className="text-xs font-bold text-amber-600 mt-0.5">{t("coursePath.pro_lesson")}</p>}
-        {!isLocked && !proLocked && (
-          <p className="text-xs text-zinc-500 mt-0.5 line-clamp-1">{concept.learning_objective}</p>
-        )}
-      </div>
+      {side === "right" ? label : <span />}
     </div>
   );
 }
@@ -195,7 +224,7 @@ function ConceptNode({ concept, color, side, index, onClick }) {
 function BossNode({ ch, bossReady, done, total, onPress }) {
   const { t } = useTranslation();
   return (
-    <div className="relative z-10 flex justify-center my-6">
+    <div className="relative z-10 flex justify-center">
       <button
         data-testid={`boss-cta-${ch.id}`}
         disabled={!bossReady}
@@ -203,7 +232,7 @@ function BossNode({ ch, bossReady, done, total, onPress }) {
         className={`w-full max-w-xs rounded-3xl p-5 flex items-center gap-4 transition-all duration-200 shadow-xl
           ${bossReady
             ? "bg-gradient-to-br from-zinc-950 via-zinc-900 to-[#1a0a2e] text-white hover:scale-[1.02] hover:shadow-2xl active:scale-[0.98]"
-            : "bg-zinc-100 text-zinc-500 cursor-not-allowed"}`}
+            : "bg-white border-2 border-zinc-200 text-zinc-500 cursor-not-allowed"}`}
       >
         <div className={`w-14 h-14 rounded-2xl grid place-items-center shrink-0
           ${bossReady ? "bg-[#EC4899]/25 text-[#EC4899]" : "bg-zinc-200 text-zinc-500"}`}>
