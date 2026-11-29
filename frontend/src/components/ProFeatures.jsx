@@ -1,3 +1,4 @@
+import { money } from "@/i18n/currency";
 import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, LineChart, Wallet, Flag, Calculator, Skull, Target, Lightbulb, Lock } from "lucide-react";
@@ -7,7 +8,7 @@ import { useTranslation } from "react-i18next";
 // "Everything in FinLearn": every feature in one scroll row, so nothing stays hidden. Free vs Pro is visible at a glance.
 const ITEMS = [
   { to: "/courses", Icon: BookOpen, t: "Courses", d: "Money, stocks, tax, investing", c: "#2563EB", pro: false, note: "2 lessons free per course" },
-  { key: "practice", to: "/practice", Icon: LineChart, t: "Practice trading", d: "₹1,00,000 of virtual money", c: "#EC4899", pro: true },
+  { key: "practice", to: "/practice", Icon: LineChart, t: "Practice trading", d: `${money(100000)} of virtual money`, c: "#EC4899", pro: true },
   { key: "money", to: "/money", Icon: Wallet, t: "My money", d: "Budgets, spends and goals", c: "#6366F1", pro: true },
   { key: "missions", to: "/missions", Icon: Flag, t: "Missions", d: "Real-life money actions", c: "#F43F5E", pro: true },
   { key: "calculators", to: "/calculators", Icon: Calculator, t: "Calculators", d: "SIP, EMI, emergency fund", c: "#10B981", pro: true },

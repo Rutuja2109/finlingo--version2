@@ -406,6 +406,8 @@ def build_life_courses():
          "name": "Taxes Made Simple", "title": "Taxes Made Simple: Your First Tax Return, Explained",
          "certification": "Money basics",
          "description": "How income tax works, old versus new regime, filing your first return, and tax on investments. Educational, not tax advice.",
+         # Indian slabs and the old/new regime choice: India only.
+         "regions": ["IN"],
          "color": "#2563EB", "icon": "Briefcase", "order": 0, "chapters": [_tax_chapter(tid)]},
         {"id": iid, "slug": "insurance-basics", "seed_version": LIFE_SEED_VERSION,
          "name": "Insurance Basics", "title": "Insurance Basics: Health, Term and What You Really Need",

@@ -1,3 +1,4 @@
+import { compactMoney } from "@/i18n/currency";
 // Money maths used by the interactive lessons (sliders). Pure functions, checked in growth.check.mjs.
 // All figures are illustrations with an assumed rate, never a promise of returns.
 
@@ -33,10 +34,5 @@ export const doublingYears = (ratePct) => Math.round((72 / ratePct) * 10) / 10;
 
 // Rupees in Indian style: 12,34,567 / lakh / crore. `u` can rename the units (e.g. Hindi: { lakh: "लाख", crore: "करोड़" }).
 export function inr(n, u = {}) {
-  const lakh = u.lakh || "lakh";
-  const crore = u.crore || "crore";
-  const v = Math.round(n);
-  if (v >= 1e7) return `₹${(v / 1e7).toFixed(2).replace(/\.?0+$/, "")} ${crore}`;
-  if (v >= 1e5) return `₹${(v / 1e5).toFixed(2).replace(/\.?0+$/, "")} ${lakh}`;
-  return `₹${v.toLocaleString("en-IN")}`;
+  return compactMoney(Math.round(n), { units: [u.lakh || "lakh", u.crore || "crore"] });
 }

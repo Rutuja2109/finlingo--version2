@@ -418,5 +418,7 @@ def build_bank_course():
         "certification": "Money basics",
         "description": "Choose the right account, write and read cheques safely, pick NEFT, RTGS, IMPS or UPI, and know your rights. Beginner to intermediate.",
         "color": "#0891B2", "icon": "Landmark", "order": -2.5,
+        # RBI rules, DICGC cover, NEFT/RTGS/IMPS/UPI: useful in India, misleading anywhere else.
+        "regions": ["IN"],
         "chapters": [_beginner_chapter(bid), _intermediate_chapter(bid)],
     }

@@ -7,6 +7,7 @@ import { formatApiError, PRIVACY_URL, TERMS_URL } from "@/lib/api";
 import Lumi from "@/components/Lumi";
 import ProWelcome from "@/components/ProWelcome";
 import { useTranslation } from "react-i18next";
+import { detectCountry, money } from "@/i18n/currency";
 
 // What the learner just tried to open decides the headline and the first benefit (the pitch matches the moment).
 const WHY = {
@@ -15,7 +16,7 @@ const WHY = {
   wall: { h: "You finished the free lessons!", first: "Every lesson", Icon: BookOpen },
   streak: { h: "Protect your streak and keep going", first: "5 streak freezes", Icon: Snowflake },
   trial: { h: "Keep everything you tried", first: "Practice trading", Icon: LineChart },
-  practice: { h: "Trade with ₹1,00,000 of virtual money", first: "Practice trading", Icon: LineChart },
+  practice: { h: `Trade with ${money(100000)} of virtual money`, first: "Practice trading", Icon: LineChart },
   money: { h: "Know where every rupee goes", first: "My money", Icon: Wallet },
   missions: { h: "Turn learning into real money habits", first: "Real-life missions", Icon: Target },
   calculators: { h: "Plan your money with real numbers", first: "Calculators", Icon: Calculator },
@@ -60,7 +61,10 @@ export default function Paywall() {
   const ready = native && sub?.billing_ready;
   const t = sub?.trial || {};
   const paid = isPro && !t.active; // a real (paid or granted) Pro, not a trial
-  const perDay = chosen ? (chosen.price / (chosen.per === "year" ? 365 : 30)).toFixed(1) : null;
+  // The server's plan prices are in rupees. Google Play sets and charges its own price in every
+  // other country, so outside India we show the plan without a figure instead of a wrong one.
+  const rupeePrices = detectCountry() === "IN";
+  const perDay = rupeePrices && chosen ? (chosen.price / (chosen.per === "year" ? 365 : 30)).toFixed(1) : null;
   const lessons = stats?.lessons_completed || 0;
   const streak = stats?.streak_days || 0;
 
@@ -87,7 +91,7 @@ export default function Paywall() {
   };
 
   const headline = t.active ? `${t.days_left} day${t.days_left === 1 ? "" : "s"} of Pro left. Keep it?`
-    : why ? why.h : t.ended ? "Welcome back. Get Pro again" : "Learn all of money, for about ₹1 a day";
+    : why ? why.h : t.ended ? "Welcome back. Get Pro again" : (rupeePrices ? "Learn all of money, for about ₹1 a day" : "Learn all of money");
   // The first chip matches what they just tried; the rest follow.
   const chips = why ? [{ Icon: why.Icon, t: why.first }, ...CHIPS.filter((c) => c.t !== why.first)].slice(0, 4) : CHIPS.slice(0, 4);
   const personal = lessons > 0 || streak > 0
@@ -151,8 +155,14 @@ export default function Paywall() {
                   <span className="block text-[12.5px] text-zinc-600">{p.note}</span>
                 </span>
                 <span className="text-right">
-                  {p.was && <span className="block text-[12px] text-zinc-500 line-through">₹{p.was}</span>}
-                  <span className="block font-[Outfit] font-extrabold text-xl leading-tight">₹{p.price}<span className="text-[12px] text-zinc-600 font-bold">/{p.per}</span></span>
+                  {rupeePrices ? (
+                    <>
+                      {p.was && <span className="block text-[12px] text-zinc-500 line-through">₹{p.was}</span>}
+                      <span className="block font-[Outfit] font-extrabold text-xl leading-tight">₹{p.price}<span className="text-[12px] text-zinc-600 font-bold">/{p.per}</span></span>
+                    </>
+                  ) : (
+                    <span className="block font-[Outfit] font-extrabold text-base leading-tight text-zinc-600">per {p.per}</span>
+                  )}
                 </span>
               </button>
             ))}
@@ -164,7 +174,9 @@ export default function Paywall() {
           </p>
 
           <div className="text-[11.5px] text-zinc-600 leading-relaxed space-y-1" data-testid="pro-terms">
-            <p>{tx("paywall.renews", { per: chosen?.per || "period", price: chosen?.price })}</p>
+            {rupeePrices
+              ? <p>{tx("paywall.renews", { per: chosen?.per || "period", price: chosen?.price })}</p>
+              : <p>Google Play shows the exact price for your country before you confirm. The plan renews every {chosen?.per || "period"} until you cancel.</p>}
             <p>{tx("paywall.cancel_in_google_play_then_payments")}</p>
             <p><a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="underline font-semibold" data-testid="paywall-terms-link">{tx("paywall.terms")}</a> · <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="underline font-semibold">{tx("paywall.privacy_policy")}</a></p>
           </div>
@@ -178,7 +190,7 @@ export default function Paywall() {
           <div className="max-w-lg mx-auto">
             <button onClick={start} disabled={!ready || busy} data-testid="btn-subscribe"
               className="w-full rounded-2xl bg-[#FF6B35] disabled:bg-zinc-300 text-white font-[Outfit] font-extrabold text-lg py-3.5 active:scale-[0.98]">
-              {busy ? tx("paywall.please_wait") : chosen ? `Get Pro · ₹${chosen.price}/${chosen.per}` : tx("paywall.get_pro")}
+              {busy ? tx("paywall.please_wait") : chosen && rupeePrices ? `Get Pro · ₹${chosen.price}/${chosen.per}` : tx("paywall.get_pro")}
             </button>
             {!native && <p className="text-[12px] text-zinc-600 text-center mt-1.5">{tx("paywall.to_subscribe_open_finlearn_in_the")}</p>}
             {native && sub && !sub.billing_ready && <p className="text-[12px] text-zinc-600 text-center mt-1.5">{tx("paywall.purchases_are_not_switched_on_yet")}</p>}

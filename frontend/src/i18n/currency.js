@@ -43,3 +43,56 @@ export function formatMoney(amount, { country, locale } = {}) {
     return `${currencyFor(country)} ${Math.round(amount)}`;
   }
 }
+
+// Indian numbering groups by lakh and crore (1,00,000), everywhere else by thousand (100,000).
+const NUMBER_LOCALE = { IN: "en-IN" };
+
+const numberLocale = (country) => {
+  if (NUMBER_LOCALE[country]) return NUMBER_LOCALE[country];
+  return typeof navigator !== "undefined" ? navigator.language || "en" : "en";
+};
+
+// The bare symbol, pulled from Intl so we never keep our own table: "₹", "$", "€", "R$".
+export function symbolFor(country = detectCountry()) {
+  try {
+    // The country's own locale, so each place gets its local sign (₦ rather than "NGN").
+    return new Intl.NumberFormat(`en-${country}`, { style: "currency", currency: currencyFor(country) })
+      .formatToParts(1)
+      .filter((p) => p.type === "currency")
+      .map((p) => p.value)
+      .join("") || "$";
+  } catch {
+    return "$";
+  }
+}
+
+// money(1234) -> "₹1,234" in India, "$1,234" in the US. Amounts are the learner's own
+// numbers (what they earn, spend or trade in the simulator), so nothing is converted:
+// only the symbol and the grouping change.
+export function money(amount, { country = detectCountry(), decimals = 0 } = {}) {
+  const n = Number(amount) || 0;
+  const body = Math.abs(n).toLocaleString(numberLocale(country), {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  return `${n < 0 ? "−" : ""}${symbolFor(country)}${body}`;
+}
+
+// Short forms for charts and goal sliders: "₹1.16 Cr" in India, "$1.16M" elsewhere.
+export function compactMoney(amount, { country = detectCountry(), units } = {}) {
+  const n = Number(amount) || 0;
+  const a = Math.abs(n);
+  const sign = n < 0 ? "−" : "";
+  const sym = symbolFor(country);
+  const trim = (v) => v.toFixed(2).replace(/\.?0+$/, "");
+  if (country === "IN") {
+    const [lakh, crore] = units || ["L", "Cr"];
+    if (a >= 1e7) return `${sign}${sym}${trim(a / 1e7)} ${crore}`;
+    if (a >= 1e5) return `${sign}${sym}${trim(a / 1e5)} ${lakh}`;
+  } else {
+    if (a >= 1e9) return `${sign}${sym}${trim(a / 1e9)}B`;
+    if (a >= 1e6) return `${sign}${sym}${trim(a / 1e6)}M`;
+    if (a >= 1e4) return `${sign}${sym}${trim(a / 1e3)}K`;
+  }
+  return `${sign}${sym}${Math.round(a).toLocaleString(numberLocale(country))}`;
+}

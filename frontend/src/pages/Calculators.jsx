@@ -5,8 +5,9 @@ import { api } from "@/lib/api";
 import Lumi from "@/components/Lumi";
 import { sip, sipNeeded, emi, monthsToPayOff, loanBalances, emergency, inrShort } from "@/lib/calc";
 import { useTranslation } from "react-i18next";
+import { money, symbolFor } from "@/i18n/currency";
 
-const inr = (n) => "₹" + Math.round(Math.abs(n)).toLocaleString("en-IN");
+const inr = (n) => money(Math.round(Math.abs(n)));
 const clean = (v) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
 
 function Field({ label, value, set, min, max, step, unit, testid }) {
@@ -16,10 +17,10 @@ function Field({ label, value, set, min, max, step, unit, testid }) {
       <div className="flex items-center justify-between mb-1">
         <label className="text-[12.5px] font-bold text-zinc-500">{label}</label>
         <div className="flex items-center gap-1 border-2 border-zinc-200 rounded-xl px-2 py-1 focus-within:border-[#FF6B35]">
-          {unit === "₹" && <span className="text-sm font-bold text-zinc-400">₹</span>}
+          {unit === "money" && <span className="text-sm font-bold text-zinc-400">{symbolFor()}</span>}
           <input value={value} onChange={(e) => set(clean(e.target.value))} inputMode="decimal" data-testid={testid}
             className="w-24 text-right font-[Outfit] font-extrabold text-base outline-none bg-transparent" />
-          {unit && unit !== "₹" && <span className="text-sm font-bold text-zinc-400">{unit}</span>}
+          {unit && unit !== "money" && <span className="text-sm font-bold text-zinc-400">{unit}</span>}
         </div>
       </div>
       <input type="range" min={min} max={max} step={step} value={Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min}
@@ -90,8 +91,8 @@ function Sip() {
         ))}
       </div>
       {mode === "grow"
-        ? <Field label="Invest every month" value={monthly} set={setMonthly} min={500} max={100000} step={500} unit="₹" testid="sip-monthly" />
-        : <Field label="Money I want" value={target} set={setTarget} min={50000} max={10000000} step={50000} unit="₹" testid="sip-target" />}
+        ? <Field label="Invest every month" value={monthly} set={setMonthly} min={500} max={100000} step={500} unit="money" testid="sip-monthly" />
+        : <Field label="Money I want" value={target} set={setTarget} min={50000} max={10000000} step={50000} unit="money" testid="sip-target" />}
       <Field label="Expected return a year" value={rate} set={setRate} min={1} max={20} step={0.5} unit="%" testid="sip-rate" />
       <Field label="For how many years" value={String(y)} set={setYears} min={1} max={40} step={1} unit="yrs" testid="sip-years" />
 
@@ -136,7 +137,7 @@ function Emi() {
   const bal = loanBalances(p, r, months);
   return (
     <div data-testid="calc-emi">
-      <Field label="Loan amount" value={loan} set={setLoan} min={10000} max={10000000} step={10000} unit="₹" testid="emi-loan" />
+      <Field label="Loan amount" value={loan} set={setLoan} min={10000} max={10000000} step={10000} unit="money" testid="emi-loan" />
       <Field label="Interest rate a year" value={rate} set={setRate} min={1} max={30} step={0.25} unit="%" testid="emi-rate" />
       <Field label="Loan period" value={years} set={setYears} min={1} max={30} step={1} unit="yrs" testid="emi-years" />
       <div className="rounded-3xl text-white p-4 bg-gradient-to-br from-[#2563EB] to-[#6366F1]">
@@ -173,10 +174,10 @@ function Emergency() {
   const f = emergency(parseFloat(needs) || 0, parseFloat(cover) || 0, parseFloat(saved) || 0, Math.max(1, parseInt(build, 10) || 1));
   return (
     <div data-testid="calc-emergency">
-      <Field label="Needs every month (rent, food, bills, EMIs)" value={needs} set={setNeeds} min={2000} max={200000} step={1000} unit="₹" testid="em-needs" />
+      <Field label="Needs every month (rent, food, bills, EMIs)" value={needs} set={setNeeds} min={2000} max={200000} step={1000} unit="money" testid="em-needs" />
       {fromMoney && <button onClick={() => setNeeds(String(fromMoney))} className="-mt-2 mb-3 text-[12.5px] font-extrabold text-[#FF6B35]" data-testid="em-use-money">{t("calculators.use_my_needs_this_month_from", { v1: inr(fromMoney) })}</button>}
       <Field label="Months you want covered" value={cover} set={setCover} min={3} max={12} step={1} unit="months" testid="em-cover" />
-      <Field label="Already saved for this" value={saved} set={setSaved} min={0} max={1000000} step={5000} unit="₹" testid="em-saved" />
+      <Field label="Already saved for this" value={saved} set={setSaved} min={0} max={1000000} step={5000} unit="money" testid="em-saved" />
       <Field label="Build it within" value={build} set={setBuild} min={1} max={60} step={1} unit="months" testid="em-build" />
       <div className="rounded-3xl text-white p-4 bg-gradient-to-br from-[#F59E0B] to-[#EF4444]">
         <div className="text-center text-[12px] opacity-90">{t("calculators.your_emergency_fund_goal")}</div>

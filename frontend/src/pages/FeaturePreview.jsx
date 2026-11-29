@@ -10,7 +10,7 @@ import { useTranslation, Trans } from "react-i18next";
 
 const Card = ({ children, className = "" }) => <div className={`bg-white border border-zinc-200 rounded-2xl p-3.5 ${className}`}>{children}</div>;
 
-const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const inr = (n) => money(Number(n));
 const Lbl = ({ children }) => <p className="text-[11px] font-bold tracking-[.2em] uppercase text-zinc-500 mb-1.5 px-1">{children}</p>;
 const Coach = ({ title, tone = "", children }) => {
   const cls = { warn: "bg-amber-50 border-amber-300", good: "bg-emerald-50 border-emerald-300" }[tone] || "bg-white border-zinc-200";
@@ -29,7 +29,7 @@ function PracticeMock() {
   return (
     <div>
       <div className="rounded-3xl text-white p-4 bg-gradient-to-br from-[#FF6B35] via-[#FF8A4C] to-[#EC4899] text-center">
-        <div className="font-[Outfit] font-black text-2xl tracking-tight">₹90,000</div>
+        <div className="font-[Outfit] font-black text-2xl tracking-tight">{money(90000)}</div>
         <div className="text-[11.5px] font-semibold opacity-90">{tx("featurePreview.practice_money_not_real_money")}</div>
       </div>
       <div className="grid grid-cols-3 gap-1 bg-zinc-200/70 rounded-2xl p-1 mt-3">
@@ -46,7 +46,7 @@ function PracticeMock() {
         ))}
       </div>
       <div className="flex items-end justify-between mb-1">
-        <div><div className="text-[12.5px] font-bold text-zinc-500">{tx("featurePreview.nifty_50_index_fund")}</div><div className="font-[Outfit] font-black text-[26px] tracking-tight leading-tight">₹252.40</div></div>
+        <div><div className="text-[12.5px] font-bold text-zinc-500">{tx("featurePreview.nifty_50_index_fund")}</div><div className="font-[Outfit] font-black text-[26px] tracking-tight leading-tight">{money(252.4, { decimals: 2 })}</div></div>
         <span className="font-[Outfit] font-extrabold text-[13px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">+2.41%</span>
       </div>
       <div className="bg-white border border-zinc-200 rounded-[20px] px-2 pt-2 pb-1">
@@ -81,7 +81,7 @@ function MoneyMock() {
       </div>
       <div className="rounded-3xl text-white p-4 bg-gradient-to-br from-[#2563EB] via-[#6366F1] to-[#EC4899]">
         <div className="grid grid-cols-3 text-center gap-2">
-          {[["Income", "₹17,000"], ["Spent", "₹13,300"], ["Left", "₹3,700"]].map(([l, v]) => <div key={l}><div className="text-[11px] font-semibold opacity-90">{l}</div><div className="font-[Outfit] font-black text-lg">{v}</div></div>)}
+          {[["Income", money(17000)], ["Spent", money(13300)], ["Left", money(3700)]].map(([l, v]) => <div key={l}><div className="text-[11px] font-semibold opacity-90">{l}</div><div className="font-[Outfit] font-black text-lg">{v}</div></div>)}
         </div>
         <p className="text-center text-[11.5px] opacity-90 mt-2">{tx("featurePreview.savings_you_set_aside_are_not")}</p>
       </div>
@@ -158,7 +158,7 @@ function MissionsMock() {
       <Row t="Find one subscription you can cancel" xp={20} color="#EC4899" />
       <Lbl>{tx("featurePreview.build_savings")}</Lbl>
       <Row t="Set up an automatic transfer to savings" xp={30} color="#10B981" />
-      <Row t="Put your first ₹1,000 in an emergency fund" xp={30} color="#10B981" done />
+      <Row t={`Put your first ${money(1000)} in an emergency fund`} xp={30} color="#10B981" done />
       <Lbl>{tx("featurePreview.protect_yourself")}</Lbl>
       <Row t="Turn on two-step verification" xp={25} color="#7C3AED" />
     </div>
@@ -171,7 +171,7 @@ function CalcMock() {
     <div className="space-y-2.5">
       <Card>
         <p className="font-[Outfit] font-extrabold text-[15px] mb-2">{tx("featurePreview.sip_calculator")}</p>
-        {[["Monthly amount", "₹5,000", 25], ["Years", "10", 50], ["Expected return", "12%", 60]].map(([l, v, p]) => (
+        {[["Monthly amount", money(5000), 25], ["Years", "10", 50], ["Expected return", "12%", 60]].map(([l, v, p]) => (
           <div key={l} className="mb-2.5"><div className="flex justify-between text-[12px] font-bold text-zinc-500"><span>{l}</span><span className="text-zinc-900">{v}</span></div>
             <div className="h-1.5 rounded-full bg-zinc-100 mt-1.5 relative"><div className="h-full rounded-full bg-[#10B981]" style={{ width: `${p}%` }} /><span className="absolute -top-1.5 w-4.5 h-4.5 w-[18px] h-[18px] rounded-full bg-white border-2 border-[#10B981]" style={{ left: `calc(${p}% - 9px)` }} /></div></div>
         ))}
@@ -203,7 +203,7 @@ function BossMock() {
 }
 
 const FEATURES = {
-  practice: { Icon: LineChart, color: "#EC4899", title: "Practice trading", tag: "Trade with ₹1,00,000 of virtual money. No real risk.", Mock: PracticeMock,
+  practice: { Icon: LineChart, color: "#EC4899", title: "Practice trading", tag: `Trade with ${money(100000)} of virtual money. No real risk.`, Mock: PracticeMock,
     points: ["Buy and sell Nifty, gold, Bitcoin and a made-up stock", "Replay a market crash and learn what really happens", "Charts that move like a real market"] },
   money: { Icon: Wallet, color: "#6366F1", title: "My money", tag: "Know where every rupee goes.", Mock: MoneyMock,
     points: ["Log spends and income in seconds", "Monthly budgets by category", "Savings goals with progress"] },

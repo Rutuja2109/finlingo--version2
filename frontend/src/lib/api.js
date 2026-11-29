@@ -1,4 +1,5 @@
 import axios from "axios";
+import { detectCountry } from "@/i18n/currency";
 
 const DEFAULT_BACKEND_URL = "https://finlingo-api.onrender.com";
 const BASE = (process.env.REACT_APP_BACKEND_URL || DEFAULT_BACKEND_URL).replace(/\/+$/, "");
@@ -42,6 +43,9 @@ api.interceptors.request.use((config) => {
   config.headers["X-TZ-Offset"] = String(new Date().getTimezoneOffset());
   // Which language the lessons should come back in (the server keeps English where a lesson is not translated yet).
   try { config.headers["X-Lang"] = localStorage.getItem("fl_lang") || "en"; } catch { /* ignore */ }
+  // Where the learner is: decides their currency symbol and hides courses that only apply elsewhere
+  // (Indian tax slabs, RBI cheque rules). Unknown is fine; the server then shows everything.
+  try { config.headers["X-Country"] = detectCountry(); } catch { /* ignore */ }
   return config;
 }, (error) => { requestEnded(); return Promise.reject(error); });
 

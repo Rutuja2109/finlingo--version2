@@ -632,6 +632,20 @@ async def seed_finance_courses(db):
 
     await _add_extra_chapters(db)
     await db.courses.update_many({"slug": "paison-ki-baat-hindi"}, {"$set": {"hidden": True}})
+    await _tag_regions(db)
+
+
+# Courses that only make sense in one country. Set on every boot rather than through seed_version,
+# because bumping a course's version re-seeds its concepts and would throw away learner progress.
+REGION_ONLY = {
+    "banking-basics": ["IN"],     # RBI rules, DICGC cover, NEFT/RTGS/IMPS/UPI
+    "taxes-made-simple": ["IN"],  # Indian slabs, old versus new regime
+}
+
+
+async def _tag_regions(db):
+    for slug, regions in REGION_ONLY.items():
+        await db.courses.update_many({"slug": slug}, {"$set": {"regions": regions}})
 
 
 async def _add_extra_chapters(db):

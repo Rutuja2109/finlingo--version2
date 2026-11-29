@@ -4,11 +4,11 @@ import { api, formatApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import Lumi from "@/components/Lumi";
 import { useTranslation } from "react-i18next";
+import { money } from "@/i18n/currency";
 
 const ICONS = { BarChart3, Coins, Bitcoin, Rocket };
 const TFS = ["1MIN", "5MIN", "15MIN", "30MIN", "1H", "1D", "1W"];
-const inr = (n, d = 0) =>
-  (n < 0 ? "−" : "") + "₹" + Math.abs(Number(n)).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const inr = (n, d = 0) => money(n, { decimals: d });
 const pdec = (p) => (p < 1000 ? 2 : 0);
 const num = (v) => (v >= 1000 ? Math.round(v).toLocaleString("en-IN") : v.toFixed(1));
 
@@ -153,16 +153,16 @@ export default function Practice() {
   };
 
   const resetAll = async () => {
-    if (S && (S.positions.length || S.trades.length) && !window.confirm("Reset your practice money to ₹1,00,000 and clear your trades?")) return;
+    if (S && (S.positions.length || S.trades.length) && !window.confirm(`Reset your practice money to ${inr(100000)} and clear your trades?`)) return;
     const { data } = await api.post("/practice/reset");
     setS(data); setMsg(null); setSel("nifty");
   };
 
   // ---------------- Lumi's tour
   const TOUR = [
-    { m: "cheer", h: "Hi, I am Lumi!", t: "You have ₹1,00,000 of practice money. Nothing here is real.", b: "Start" },
+    { m: "cheer", h: "Hi, I am Lumi!", t: `You have ${inr(100000)} of practice money. Nothing here is real.`, b: "Start" },
     { m: "happy", h: "Buy", t: "Tap Buy.", hl: "#pt-buy", wait: () => f.sheetBuy || f.bought, hint: "Tap Buy" },
-    { m: "cheer", h: "Pick an amount", t: "Choose ₹5,000, then Confirm buy.", hl: "#pt-go", wait: () => f.bought, hint: "Tap Confirm buy" },
+    { m: "cheer", h: "Pick an amount", t: `Choose ${inr(5000)}, then Confirm buy.`, hl: "#pt-go", wait: () => f.bought, hint: "Tap Confirm buy" },
     { m: "happy", h: "Profit or loss", t: "The dashed line is your buy price. Above it is profit, below it is loss.", hl: "#pt-mypos", b: "Next" },
     { m: "cheer", h: "Sell", t: "Tap Sell, then Confirm sell.", hl: "#pt-sell", wait: () => f.sold, hint: "Tap Sell, then Confirm" },
     { m: "cheer", h: "Done!", t: "That is the basics. Your practice money resets for a fresh start.", b: "Start practicing", finish: true },

@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, ChevronDown, Plus, Trash2, PiggyBank, Calculator } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
 import { useTranslation } from "react-i18next";
+import { money, symbolFor } from "@/i18n/currency";
 
-const inr = (n, d = 0) => "₹" + Math.abs(Number(n)).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const inr = (n, d = 0) => money(Math.abs(Number(n)), { decimals: d });
 const BUCKET = {
   needs: { label: "Needs", color: "#2563EB", target: 50 },
   wants: { label: "Wants", color: "#EC4899", target: 30 },
@@ -191,7 +192,7 @@ function IncomeCard({ hasIncome, month, onSaved }) {
       <p className="font-[Outfit] font-black text-[15px] text-[#C2410C]">{hasIncome ? "Add more income" : "Add your income"}</p>
       <div className="flex gap-2 mt-2">
         <div className="flex-1 flex items-center bg-white border-2 border-[#FF6B35]/40 focus-within:border-[#FF6B35] rounded-2xl px-3">
-          <span className="font-[Outfit] font-black text-lg text-zinc-400 mr-1">₹</span>
+          <span className="font-[Outfit] font-black text-lg text-zinc-400 mr-1">{symbolFor()}</span>
           <input value={amount} onChange={(e) => setAmount(cleanNum(e.target.value))} onKeyDown={(e) => e.key === "Enter" && save()} inputMode="decimal" placeholder="Pocket money, salary…"
             data-testid="income-amount" className="w-full py-2.5 font-[Outfit] font-black text-lg outline-none bg-transparent placeholder:text-sm placeholder:font-semibold" />
         </div>

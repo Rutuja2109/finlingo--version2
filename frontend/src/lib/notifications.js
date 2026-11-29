@@ -97,7 +97,7 @@ export function planTrialReminders(endsAtISO, now = new Date()) {
   if (isNaN(ends)) return [];
   const at = (daysBefore) => { const d = new Date(ends); d.setDate(d.getDate() - daysBefore); d.setHours(18, 0, 0, 0); return d; };
   return [
-    { id: 2001, at: at(2), title: "Your Pro trial ends in 2 days", body: "Your trades, spends and missions stay saved. One plan keeps every Pro feature for ₹49 a month." },
+    { id: 2001, at: at(2), title: "Your Pro trial ends in 2 days", body: "Your trades, spends and missions stay saved. One plan keeps every Pro feature." },
     { id: 2002, at: at(1), title: "Your Pro trial ends tomorrow", body: "Keep practice trading, My money, missions and every lesson. Cancel any time." },
   ].filter((n) => n.at > now && n.at < ends);
 }

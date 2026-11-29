@@ -25,6 +25,7 @@ import httpx
 
 from seed_data import seed_courses
 from seed_finance import seed_finance_courses
+import region
 from practice import make_router as make_practice_router
 from money import make_router as make_money_router
 from missions import make_router as make_missions_router
@@ -272,6 +273,7 @@ async def register(payload: RegisterIn, request: Request, response: Response):
         "password_hash": hash_password(payload.password),
         "created_at": datetime.now(timezone.utc).isoformat(),
         "avatar_color": _pick_color(email),
+        "country": region.pick_country(request),
         **pro.trial_fields(),
     }
     await db.users.insert_one(user_doc)
@@ -358,6 +360,20 @@ async def me(request: Request, response: Response, user: dict = Depends(get_curr
     except Exception:
         pass  # renewal is a bonus; never fail the request over it
     return user
+
+
+class CountryIn(BaseModel):
+    country: str
+
+
+@api.put("/auth/me/country")
+async def set_country(payload: CountryIn, user: dict = Depends(get_current_user)):
+    """Where the learner is. Decides their currency symbol and which courses apply to them."""
+    code = region.clean(payload.country)
+    if not code:
+        raise HTTPException(status_code=400, detail="country must be a two-letter code, like IN or BR")
+    await db.users.update_one({"id": user["id"]}, {"$set": {"country": code}})
+    return {"country": code}
 
 
 @api.post("/auth/refresh")
@@ -510,6 +526,7 @@ async def google_login(payload: GoogleLoginIn, request: Request, response: Respo
             "password_hash": "", "google_linked": True, "google_sub": sub, "picture": picture,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "avatar_color": _pick_color(email),
+            "country": region.pick_country(request),
             **pro.trial_fields(),
         }
         await db.users.insert_one(dict(user_doc))
@@ -545,7 +562,7 @@ def _clean(doc):
 
 @api.get("/courses")
 async def list_courses(request: Request):
-    cursor = db.courses.find({"hidden": {"$ne": True}}, {"_id": 0}).sort("order", 1)
+    cursor = db.courses.find(region.course_filter(region.pick_country(request)), {"_id": 0}).sort("order", 1)
     return localize.localize(await cursor.to_list(length=200), localize.pick_lang(request))
 
 
@@ -852,13 +869,13 @@ async def _ordered_concepts(course_id: str) -> list:
 
 
 @api.get("/progress/next")
-async def next_up(user: dict = Depends(get_current_user)):
+async def next_up(request: Request, user: dict = Depends(get_current_user)):
     """The lesson to do next: the first unfinished concept of the course used most recently (or the first course)."""
     uid = user["id"]
     prog = await db.user_progress.find({"user_id": uid}, {"_id": 0}).to_list(5000)
     done_ids = {p["concept_id"] for p in prog if p.get("status") in ("completed", "mastered")}
     enrolled = {r["course_id"] for r in await db.user_enrollments.find({"user_id": uid}, {"_id": 0}).to_list(100)}
-    courses = await db.courses.find({"hidden": {"$ne": True}}, {"_id": 0}).sort("order", 1).to_list(100)
+    courses = await db.courses.find(region.course_filter(region.pick_country(request, user)), {"_id": 0}).sort("order", 1).to_list(100)
     if not courses:
         return {"all_done": True}
 
@@ -903,10 +920,11 @@ async def enroll(payload: EnrollIn, user: dict = Depends(get_current_user)):
 
 
 @api.get("/enrollments/me")
-async def my_enrollments(user: dict = Depends(get_current_user)):
+async def my_enrollments(request: Request, user: dict = Depends(get_current_user)):
     rows = await db.user_enrollments.find({"user_id": user["id"]}, {"_id": 0}).to_list(100)
     course_ids = [r["course_id"] for r in rows]
-    courses = await db.courses.find({"id": {"$in": course_ids}, "hidden": {"$ne": True}}, {"_id": 0}).to_list(100)
+    where = {**region.course_filter(region.pick_country(request, user)), "id": {"$in": course_ids}}
+    courses = await db.courses.find(where, {"_id": 0}).to_list(100)
     return courses
 
 

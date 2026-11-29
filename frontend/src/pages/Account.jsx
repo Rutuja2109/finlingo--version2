@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { LogOut, Trash2, Shield, Award, Crown } from "lucide-react";
 import { PRIVACY_URL, TERMS_URL } from "@/lib/api";
 import LanguagePicker from "@/components/LanguagePicker";
+import CountryPicker from "@/components/CountryPicker";
 import { useTranslation } from "react-i18next";
 
 export default function Account() {
@@ -37,6 +38,8 @@ export default function Account() {
 
       {/* Off until native speakers have checked the translations. Turn on with REACT_APP_SHOW_LANGUAGE_PICKER=1 when building. */}
       {process.env.REACT_APP_SHOW_LANGUAGE_PICKER === "1" && <div className="mb-4"><LanguagePicker /></div>}
+
+      <div className="mb-4"><CountryPicker /></div>
 
       <Link to="/pro" data-testid="account-plan" className="flex items-center gap-3 bg-amber-50 border-2 border-amber-300 rounded-3xl px-6 py-4 mb-4 font-[Outfit] font-bold">
         <Crown className="w-5 h-5 text-amber-600" />

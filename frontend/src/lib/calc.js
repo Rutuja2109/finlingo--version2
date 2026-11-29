@@ -1,3 +1,4 @@
+import { compactMoney } from "@/i18n/currency";
 // Money calculators. Plain functions so they can be checked without the UI.
 
 // SIP: equal amount invested at the start of every month (how AMFI-style calculators work).
@@ -50,10 +51,7 @@ export function emergency(monthlyNeeds, monthsCover, saved, monthsToBuild) {
   return { target, gap, monthly: monthsToBuild > 0 ? gap / monthsToBuild : 0, pct: target ? Math.min(100, Math.round((saved / target) * 100)) : 0 };
 }
 
-// "₹11.6 L", "₹1.16 Cr", "₹8,500"
+// Short money for sliders and results: lakh and crore in India, K and M elsewhere.
 export function inrShort(n) {
-  const a = Math.abs(n), s = n < 0 ? "−" : "";
-  if (a >= 1e7) return `${s}₹${(a / 1e7).toFixed(2)} Cr`;
-  if (a >= 1e5) return `${s}₹${(a / 1e5).toFixed(2)} L`;
-  return `${s}₹${Math.round(a).toLocaleString("en-IN")}`;
+  return compactMoney(n);
 }
