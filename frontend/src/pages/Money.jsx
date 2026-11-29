@@ -88,6 +88,8 @@ export default function Money() {
             </div>
           </div>
 
+          <IncomeCard hasIncome={s.has_income} month={month} onSaved={load} />
+
           <div className="mt-3 bg-white border border-zinc-200 rounded-[20px] p-3.5" data-testid="money-split">
             <p className="text-[11px] font-bold tracking-[.2em] uppercase text-zinc-500 mb-2">{tx("money.your_50_30_20_split")}</p>
             <div className="flex h-3.5 rounded-full overflow-hidden bg-zinc-100 mb-3">
@@ -165,6 +167,38 @@ export default function Money() {
       {sheet === "entry" && <EntrySheet onClose={() => setSheet(null)} onSaved={(d) => { setSheet(null); if (d && d.slice(0, 7) !== month) setMonth(d.slice(0, 7)); else load(); }} />}
       {sheet === "goal" && <GoalSheet onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />}
       {sheet?.addTo && <AddSavedSheet goal={sheet.addTo} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); load(); }} />}
+    </div>
+  );
+}
+
+// Always-open, highlighted quick form for adding income.
+function IncomeCard({ hasIncome, month, onSaved }) {
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const amt = parseFloat(amount);
+  const save = async () => {
+    if (!(amt > 0) || busy) return;
+    setBusy(true); setErr("");
+    const today = localToday();
+    const date = today.slice(0, 7) === month ? today : month + "-01";
+    try { await api.post("/money/entries", { kind: "income", amount: amt, category: null, note: "", date }); setAmount(""); await onSaved(); }
+    catch (e) { setErr(formatApiError(e)); }
+    setBusy(false);
+  };
+  return (
+    <div className="mt-3 rounded-[20px] border-2 border-[#FF6B35] bg-[#FFF3EC] p-3.5 shadow-[0_0_0_4px_rgba(255,107,53,0.15)]" data-testid="money-income-card">
+      <p className="font-[Outfit] font-black text-[15px] text-[#C2410C]">{hasIncome ? "Add more income" : "Add your income"}</p>
+      <div className="flex gap-2 mt-2">
+        <div className="flex-1 flex items-center bg-white border-2 border-[#FF6B35]/40 focus-within:border-[#FF6B35] rounded-2xl px-3">
+          <span className="font-[Outfit] font-black text-lg text-zinc-400 mr-1">₹</span>
+          <input value={amount} onChange={(e) => setAmount(cleanNum(e.target.value))} onKeyDown={(e) => e.key === "Enter" && save()} inputMode="decimal" placeholder="Pocket money, salary…"
+            data-testid="income-amount" className="w-full py-2.5 font-[Outfit] font-black text-lg outline-none bg-transparent placeholder:text-sm placeholder:font-semibold" />
+        </div>
+        <button onClick={save} disabled={!(amt > 0) || busy} data-testid="income-save"
+          className="rounded-2xl px-4 bg-[#FF6B35] text-white font-[Outfit] font-black disabled:opacity-50">Add</button>
+      </div>
+      {err && <p className="text-red-700 text-[12.5px] mt-1.5">{err}</p>}
     </div>
   );
 }
