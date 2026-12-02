@@ -4,6 +4,7 @@ import { X, Crown, Check, LineChart, Wallet, Flag, Calculator, Skull, Heart, Tar
 import Lumi from "@/components/Lumi";
 import { useAuth } from "@/context/AuthContext";
 import { useTranslation, Trans } from "react-i18next";
+import { money } from "@/i18n/currency";
 
 // What a free learner sees when they tap a Pro feature: a sample of the real screen and what it gives them,
 // then a clear way to unlock it. (Sample numbers only, never the learner's own data.)

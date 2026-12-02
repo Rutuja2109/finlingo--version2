@@ -56,7 +56,7 @@ const numberLocale = (country) => {
 export function symbolFor(country = detectCountry()) {
   try {
     // The country's own locale, so each place gets its local sign (₦ rather than "NGN").
-    return new Intl.NumberFormat(`en-${country}`, { style: "currency", currency: currencyFor(country) })
+    return new Intl.NumberFormat(`en-${country}`, { style: "currency", currency: currencyFor(country), currencyDisplay: "narrowSymbol" })
       .formatToParts(1)
       .filter((p) => p.type === "currency")
       .map((p) => p.value)
@@ -65,6 +65,9 @@ export function symbolFor(country = detectCountry()) {
     return "$";
   }
 }
+
+// A letter code such as "AED" needs a space before the number; a sign such as "€" does not.
+const joinSym = (sym) => (/[A-Za-z]$/.test(sym) ? `${sym}\u00A0` : sym); // no-break space, so "Rp" never wraps away from its number
 
 // money(1234) -> "₹1,234" in India, "$1,234" in the US. Amounts are the learner's own
 // numbers (what they earn, spend or trade in the simulator), so nothing is converted:
@@ -75,7 +78,7 @@ export function money(amount, { country = detectCountry(), decimals = 0 } = {}) 
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
-  return `${n < 0 ? "−" : ""}${symbolFor(country)}${body}`;
+  return `${n < 0 ? "−" : ""}${joinSym(symbolFor(country))}${body}`;
 }
 
 // Short forms for charts and goal sliders: "₹1.16 Cr" in India, "$1.16M" elsewhere.
@@ -83,7 +86,7 @@ export function compactMoney(amount, { country = detectCountry(), units } = {}) 
   const n = Number(amount) || 0;
   const a = Math.abs(n);
   const sign = n < 0 ? "−" : "";
-  const sym = symbolFor(country);
+  const sym = joinSym(symbolFor(country));
   const trim = (v) => v.toFixed(2).replace(/\.?0+$/, "");
   if (country === "IN") {
     const [lakh, crore] = units || ["L", "Cr"];

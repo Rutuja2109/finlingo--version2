@@ -3,9 +3,11 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, ChevronDown, Plus, Trash2, PiggyBank, Calculator } from "lucide-react";
 import { api, formatApiError } from "@/lib/api";
 import { useTranslation } from "react-i18next";
-import { money, symbolFor } from "@/i18n/currency";
+import { money, symbolFor, compactMoney } from "@/i18n/currency";
 
 const inr = (n, d = 0) => money(Math.abs(Number(n)), { decimals: d });
+// The summary card has three narrow columns: very long amounts (Rp 5,000,000) switch to the short form (Rp 5M).
+const fit = (n) => { const full = inr(n); return full.length > 10 ? compactMoney(Math.abs(Number(n))) : full; };
 const BUCKET = {
   needs: { label: "Needs", color: "#2563EB", target: 50 },
   wants: { label: "Wants", color: "#EC4899", target: 30 },
@@ -83,9 +85,9 @@ export default function Money() {
         <>
           <div className="rounded-3xl text-white p-4 bg-gradient-to-br from-[#2563EB] via-[#6366F1] to-[#EC4899]">
             <div className="grid grid-cols-3 text-center gap-2">
-              <div><div className="text-[11px] font-semibold opacity-90">{tx("money.income")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-income">{inr(s.income)}</div></div>
-              <div><div className="text-[11px] font-semibold opacity-90">{tx("money.spent")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-spent">{inr(s.spent)}</div></div>
-              <div><div className="text-[11px] font-semibold opacity-90">{tx("money.left")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-left">{s.left < 0 ? "−" : ""}{inr(s.left)}</div></div>
+              <div><div className="text-[11px] font-semibold opacity-90">{tx("money.income")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-income">{fit(s.income)}</div></div>
+              <div><div className="text-[11px] font-semibold opacity-90">{tx("money.spent")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-spent">{fit(s.spent)}</div></div>
+              <div><div className="text-[11px] font-semibold opacity-90">{tx("money.left")}</div><div className="font-[Outfit] font-black text-lg" data-testid="money-left">{s.left < 0 ? "−" : ""}{fit(s.left)}</div></div>
             </div>
           </div>
 
